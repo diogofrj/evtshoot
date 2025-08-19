@@ -1,8 +1,8 @@
 .PHONY: build-x86 build-arm64 push all
 
 # Build Vars
-IMAGENAME=nicolaka/netshoot
-VERSION=0.1
+IMAGENAME=diogofrj/netshoot
+VERSION=1.0.0
 
 
 .DEFAULT_GOAL := all

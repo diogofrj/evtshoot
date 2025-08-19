@@ -49,12 +49,12 @@ jobs:
             --platform linux/amd64,linux/arm64 \
             --output "type=image,push=true" \
             --file ./Dockerfile \
-            --tag $GITHUB_REPOSITORY:$GITHUB_SHA \
-            --tag $GITHUB_REPOSITORY:$RELEASE_VERSION \
-            --tag $GITHUB_REPOSITORY:latest \
-            --tag ghcr.io/$GITHUB_REPOSITORY:$GITHUB_SHA \
-            --tag ghcr.io/$GITHUB_REPOSITORY:$RELEASE_VERSION \
-            --tag ghcr.io/$GITHUB_REPOSITORY:latest . 
+            --tag diogofrj/netshoot:$GITHUB_SHA \
+            --tag diogofrj/netshoot:$RELEASE_VERSION \
+            --tag diogofrj/netshoot:latest \
+            --tag ghcr.io/diogofrj/netshoot:$GITHUB_SHA \
+            --tag ghcr.io/diogofrj/netshoot:$RELEASE_VERSION \
+            --tag ghcr.io/diogofrj/netshoot:latest . 
 
 
             
