@@ -8,6 +8,17 @@ RUN apt-get update && apt-get install -y \
 
 RUN /tmp/fetch_binaries.sh
 
+# ctop and termshark upstream have no recent releases, so their prebuilt
+# GitHub release binaries carry old-Go-toolchain stdlib CVEs plus outdated
+# golang.org/x/* deps. Rebuild them from the same release tag with a current
+# Go toolchain and patched golang.org/x/* deps instead of using the prebuilt
+# binary. See build/build_go_tools.sh for details and the accepted-risk deps
+# that are intentionally NOT bumped (would require patching vendored code).
+FROM golang:1.25-alpine AS gobuilder
+RUN apk add --no-cache git curl bash
+COPY build/build_go_tools.sh /tmp/build_go_tools.sh
+RUN /tmp/build_go_tools.sh
+
 FROM alpine:3.22.0
 
 RUN set -ex \
@@ -77,14 +88,14 @@ RUN set -ex \
     perl-net-ssleay \
     kcat
 
-# Installing ctop - top-like container monitor
-COPY --from=fetcher /tmp/ctop /usr/local/bin/ctop
+# Installing ctop - top-like container monitor (built from source, see gobuilder stage)
+COPY --from=gobuilder /out/ctop /usr/local/bin/ctop
 
 # Installing calicoctl
 COPY --from=fetcher /tmp/calicoctl /usr/local/bin/calicoctl
 
-# Installing termshark
-COPY --from=fetcher /tmp/termshark /usr/local/bin/termshark
+# Installing termshark (built from source, see gobuilder stage)
+COPY --from=gobuilder /out/termshark /usr/local/bin/termshark
 
 # Installing grpcurl
 COPY --from=fetcher /tmp/grpcurl /usr/local/bin/grpcurl

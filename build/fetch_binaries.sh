@@ -2,9 +2,22 @@
 set -euo pipefail
 
 get_latest_release() {
-  curl --silent "https://api.github.com/repos/$1/releases/latest" | # Get latest release from GitHub api
-    grep '"tag_name":' |                                            # Get tag line
-    sed -E 's/.*"([^"]+)".*/\1/'                                    # Pluck JSON value
+  # Resolves via the releases/latest redirect (github.com) rather than the
+  # api.github.com JSON endpoint: the JSON endpoint is unauthenticated and
+  # rate/bot-limited, which under repeated CI builds can silently return a
+  # bogus/unrelated tag instead of an error. The redirect is far less flaky.
+  local repo="$1" tag="" attempt
+  for attempt in 1 2 3 4 5; do
+    tag=$(curl --silent -o /dev/null -w '%{redirect_url}' "https://github.com/${repo}/releases/latest" | sed -E 's#.*/tag/##')
+    if [[ "$tag" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+      echo "$tag"
+      return 0
+    fi
+    echo "get_latest_release(${repo}): unexpected tag '${tag}', retrying (${attempt}/5)..." >&2
+    sleep 2
+  done
+  echo "get_latest_release(${repo}): failed to resolve a valid semver tag after 5 attempts" >&2
+  exit 1
 }
 
 
@@ -18,34 +31,10 @@ case $ARCH in
         ;;
 esac
 
-get_ctop() {
-  VERSION=$(get_latest_release bcicen/ctop | sed -e 's/^v//')
-  LINK="https://github.com/bcicen/ctop/releases/download/v${VERSION}/ctop-${VERSION}-linux-${ARCH}"
-  wget "$LINK" -O /tmp/ctop && chmod +x /tmp/ctop
-}
-
 get_calicoctl() {
   VERSION=$(get_latest_release projectcalico/calico)
   LINK="https://github.com/projectcalico/calico/releases/download/${VERSION}/calicoctl-linux-${ARCH}"
   wget "$LINK" -O /tmp/calicoctl && chmod +x /tmp/calicoctl
-}
-
-get_termshark() {
-  case "$ARCH" in
-    *)
-      VERSION=$(get_latest_release gcla/termshark | sed -e 's/^v//')
-      if [ "$ARCH" == "amd64" ]; then
-        TERM_ARCH=x64
-      else
-        TERM_ARCH="$ARCH"
-      fi
-      LINK="https://github.com/gcla/termshark/releases/download/v${VERSION}/termshark_${VERSION}_linux_${TERM_ARCH}.tar.gz"
-      wget "$LINK" -O /tmp/termshark.tar.gz && \
-      tar -zxvf /tmp/termshark.tar.gz && \
-      mv "termshark_${VERSION}_linux_${TERM_ARCH}/termshark" /tmp/termshark && \
-      chmod +x /tmp/termshark
-      ;;
-  esac
 }
 
 get_grpcurl() {
@@ -118,9 +107,7 @@ get_grype() {
   chmod +x /tmp/grype
 }
 
-get_ctop
 get_calicoctl
-get_termshark
 get_grpcurl
 get_fortio
 get_sqlcmd
