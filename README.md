@@ -1,43 +1,44 @@
-## netshoot: a Docker + Kubernetes network trouble-shooting swiss-army container
+## evtshoot: a Docker + Kubernetes network trouble-shooting swiss-army container
 
 ```
-                    dP            dP                           dP
-                    88            88                           88
-88d888b. .d8888b. d8888P .d8888b. 88d888b. .d8888b. .d8888b. d8888P
-88'  `88 88ooood8   88   Y8ooooo. 88'  `88 88'  `88 88'  `88   88
-88    88 88.  ...   88         88 88    88 88.  .88 88.  .88   88
-dP    dP `88888P'   dP   `88888P' dP    dP `88888P' `88888P'   dP
+ _____     _       _                 _
+| ____|_ _| |_ ___| |__   ___   ___ | |_
+|  _| \ \ / / __/ __| '_ \ / _ \ / _ \| __|
+| |___ \ V /| |_\__ \ | | | (_) | (_) | |_
+|_____| \_/  \__|___/_| |_|\___/ \___/ \__|
 ```
 
-**Purpose:** Docker and Kubernetes network troubleshooting can become complex. With proper understanding of how Docker and Kubernetes networking works and the right set of tools, you can troubleshoot and resolve these networking issues. The `netshoot` container has a set of powerful networking troubleshooting tools that can be used to troubleshoot Docker networking issues. Along with these tools come a set of use-cases that show how this container can be used in real-world scenarios.
+> `evtshoot` is a fork of [nicolaka/netshoot](https://github.com/nicolaka/netshoot) (Apache-2.0), maintained by [dfsrj](https://hub.docker.com/repository/docker/dfsrj/evtshoot/general) with extra database/messaging troubleshooting tools (kcat, redis-cli, psql, sqlcmd) and internal ACR builds.
+
+**Purpose:** Docker and Kubernetes network troubleshooting can become complex. With proper understanding of how Docker and Kubernetes networking works and the right set of tools, you can troubleshoot and resolve these networking issues. The `evtshoot` container has a set of powerful networking troubleshooting tools that can be used to troubleshoot Docker networking issues. Along with these tools come a set of use-cases that show how this container can be used in real-world scenarios.
 
 **Network Namespaces:** Before starting to use this tool, it's important to go over one key topic: **Network Namespaces**. Network namespaces provide isolation of the system resources associated with networking. Docker uses network and other type of namespaces (`pid`,`mount`,`user`..etc) to create an isolated environment for each container. Everything from interfaces, routes, and IPs is completely isolated within the network namespace of the container. 
 
 Kubernetes also uses network namespaces. Kubelets creates a network namespace per pod where all containers in that pod share that same network namespace (eths,IP, tcp sockets...etc). This is a key difference between Docker containers and Kubernetes pods.
 
-Cool thing about namespaces is that you can switch between them. You can enter a different container's network namespace, perform some troubleshooting on its network's stack with tools that aren't even installed on that container. Additionally, `netshoot` can be used to troubleshoot the host itself by using the host's network namespace. This allows you to perform any troubleshooting without installing any new packages directly on the host or your application's package. 
+Cool thing about namespaces is that you can switch between them. You can enter a different container's network namespace, perform some troubleshooting on its network's stack with tools that aren't even installed on that container. Additionally, `evtshoot` can be used to troubleshoot the host itself by using the host's network namespace. This allows you to perform any troubleshooting without installing any new packages directly on the host or your application's package. 
 
-## Netshoot with Docker 
+## evtshoot with Docker 
 
-* **Container's Network Namespace:** If you're having networking issues with your application's container, you can launch `netshoot` with that container's network namespace like this:
+* **Container's Network Namespace:** If you're having networking issues with your application's container, you can launch `evtshoot` with that container's network namespace like this:
 
-    `$ docker run -it --net container:<container_name> nicolaka/netshoot`
+    `$ docker run -it --net container:<container_name> dfsrj/evtshoot`
 
-* **Host's Network Namespace:** If you think the networking issue is on the host itself, you can launch `netshoot` with that host's network namespace:
+* **Host's Network Namespace:** If you think the networking issue is on the host itself, you can launch `evtshoot` with that host's network namespace:
 
-    `$ docker run -it --net host nicolaka/netshoot`
+    `$ docker run -it --net host dfsrj/evtshoot`
 
 * **Network's Network Namespace:** If you want to troubleshoot a Docker network, you can enter the network's namespace using `nsenter`. This is explained in the `nsenter` section below.
 
-## Netshoot with Docker Compose
+## evtshoot with Docker Compose
 
-You can easily deploy `netshoot` using Docker Compose using something like this:
+You can easily deploy `evtshoot` using Docker Compose using something like this:
 
 ```
 version: "3.6"
 services:
   tcpdump:
-    image: nicolaka/netshoot
+    image: dfsrj/evtshoot
     depends_on:
       - nginx
     command: tcpdump -i eth0 -w /data/nginx.pcap
@@ -51,58 +52,58 @@ services:
       - 80:80
 ```
 
-## Netshoot with Kubernetes
+## evtshoot with Kubernetes
 
 * if you want to debug using an [ephemeral container](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container-example) in an existing pod:
 
-    `$ kubectl debug mypod -it --image=nicolaka/netshoot`
+    `$ kubectl debug mypod -it --image=dfsrj/evtshoot`
 
 * if you want to spin up a throw away pod for debugging.
 
-    `$ kubectl run tmp-shell --rm -i --tty --image nicolaka/netshoot`
+    `$ kubectl run tmp-shell --rm -i --tty --image dfsrj/evtshoot`
 
 * if you want to spin up a container on the host's network namespace.
 
-    `$ kubectl run tmp-shell --rm -i --tty --overrides='{"spec": {"hostNetwork": true}}'  --image nicolaka/netshoot`
+    `$ kubectl run tmp-shell --rm -i --tty --overrides='{"spec": {"hostNetwork": true}}'  --image dfsrj/evtshoot`
 
-* if you want to use netshoot as a sidecar container to troubleshoot your application container
+* if you want to use evtshoot as a sidecar container to troubleshoot your application container
 
  ```
-    $ cat netshoot-sidecar.yaml
+    $ cat evtshoot-sidecar.yaml
     apiVersion: apps/v1
     kind: Deployment
     metadata:
-        name: nginx-netshoot
+        name: nginx-evtshoot
         labels:
-            app: nginx-netshoot
+            app: nginx-evtshoot
     spec:
     replicas: 1
     selector:
         matchLabels:
-            app: nginx-netshoot
+            app: nginx-evtshoot
     template:
         metadata:
         labels:
-            app: nginx-netshoot
+            app: nginx-evtshoot
         spec:
             containers:
             - name: nginx
             image: nginx:1.14.2
             ports:
                 - containerPort: 80
-            - name: netshoot
-            image: nicolaka/netshoot
+            - name: evtshoot
+            image: dfsrj/evtshoot
             command: ["/bin/bash"]
             args: ["-c", "while true; do ping localhost; sleep 60;done"]
 
-    $ kubectl apply -f netshoot-sidecar.yaml
-      deployment.apps/nginx-netshoot created
+    $ kubectl apply -f evtshoot-sidecar.yaml
+      deployment.apps/nginx-evtshoot created
 
     $ kubectl get pod
 NAME                              READY   STATUS    RESTARTS   AGE
-nginx-netshoot-7f9c6957f8-kr8q6   2/2     Running   0          4m27s
+nginx-evtshoot-7f9c6957f8-kr8q6   2/2     Running   0          4m27s
 
-    $ kubectl exec -it nginx-netshoot-7f9c6957f8-kr8q6 -c netshoot -- /bin/zsh
+    $ kubectl exec -it nginx-evtshoot-7f9c6957f8-kr8q6 -c evtshoot -- /bin/zsh
                         dP            dP                           dP
                         88            88                           88
     88d888b. .d8888b. d8888P .d8888b. 88d888b. .d8888b. .d8888b. d8888P
@@ -110,27 +111,27 @@ nginx-netshoot-7f9c6957f8-kr8q6   2/2     Running   0          4m27s
     88    88 88.  ...   88         88 88    88 88.  .88 88.  .88   88
     dP    dP `88888P'   dP   `88888P' dP    dP `88888P' `88888P'   dP
 
-    Welcome to Netshoot! (github.com/nicolaka/netshoot)
+    Welcome to evtshoot! (github.com/dfsrj/evtshoot)
 
 
-    nginx-netshoot-7f9c6957f8-kr8q6 $ 
+    nginx-evtshoot-7f9c6957f8-kr8q6 $ 
  ```
 
-## The netshoot kubectl plugin
+## The evtshoot kubectl plugin
 
-To easily troubleshoot networking issues in your k8s environment, you can leverage the [Netshoot Kubectl Plugin](https://github.com/nilic/kubectl-netshoot) (shout out to Nebojsa Ilic for creating it!). Using this kubectl plugin, you can easily create ephemeral `netshoot` containers to troubleshoot existing pods, k8s controller or worker nodes. To install the plugin, follow [these steps](https://github.com/nilic/kubectl-netshoot#installation).
+To easily troubleshoot networking issues in your k8s environment, you can leverage the [evtshoot Kubectl Plugin](https://github.com/nilic/kubectl-evtshoot) (shout out to Nebojsa Ilic for creating it!). Using this kubectl plugin, you can easily create ephemeral `evtshoot` containers to troubleshoot existing pods, k8s controller or worker nodes. To install the plugin, follow [these steps](https://github.com/nilic/kubectl-evtshoot#installation).
 
 Sample Usage:
 
 ```
 # spin up a throwaway pod for troubleshooting
-kubectl netshoot run tmp-shell
+kubectl evtshoot run tmp-shell
 
 # debug using an ephemeral container in an existing pod
-kubectl netshoot debug my-existing-pod
+kubectl evtshoot debug my-existing-pod
 
 # create a debug session on a node
-kubectl netshoot debug node/my-node
+kubectl evtshoot debug node/my-node
 ```
 
 
@@ -145,12 +146,12 @@ Many network issues could result in application performance degradation. Some of
 * firewall 
 * incomplete ARPs
 
-To troubleshoot these issues, `netshoot` includes a set of powerful tools as recommended by this diagram. 
+To troubleshoot these issues, `evtshoot` includes a set of powerful tools as recommended by this diagram. 
 
 ![](http://www.brendangregg.com/Perf/linux_observability_tools.png)
 
 
-**Included Packages:** The following packages and binaries are included in `netshoot`:
+**Included Packages:** The following packages and binaries are included in `evtshoot`:
 
     apache2-utils \
     bash \
@@ -227,8 +228,8 @@ Example:
 
 ```
 $ docker network create -d bridge perf-test
-$ docker run -d --rm --net perf-test --name perf-test-a nicolaka/netshoot iperf -s -p 9999
-$ docker run -it --rm --net perf-test --name perf-test-b nicolaka/netshoot iperf -c perf-test-a -p 9999
+$ docker run -d --rm --net perf-test --name perf-test-a dfsrj/evtshoot iperf -s -p 9999
+$ docker run -it --rm --net perf-test --name perf-test-b dfsrj/evtshoot iperf -c perf-test-a -p 9999
 ```
 
 ### tcpdump
@@ -236,7 +237,7 @@ $ docker run -it --rm --net perf-test --name perf-test-b nicolaka/netshoot iperf
 **tcpdump** is a powerful and common packet analyzer that runs under the command line. It allows the user to display TCP/IP and other packets being transmitted or received over an attached network interface.
 
 ```
-$ docker run -it --net container:perf-test-a nicolaka/netshoot
+$ docker run -it --net container:perf-test-a dfsrj/evtshoot
 / # tcpdump -i eth0 port 9999 -c 1 -Xvv
 ```
 
@@ -245,7 +246,7 @@ $ docker run -it --net container:perf-test-a nicolaka/netshoot
 Purpose: `netstat` is a useful tool for checking your network configuration and activity.
 
 ```
-$ docker run -it --net container:perf-test-a nicolaka/netshoot
+$ docker run -it --net container:perf-test-a dfsrj/evtshoot
 / # netstat -tulpn
 ```
 
@@ -254,7 +255,7 @@ $ docker run -it --net container:perf-test-a nicolaka/netshoot
 `nmap` ("Network Mapper") is an open source tool for network exploration and security auditing. It is very useful for scanning to see which ports are open between a given set of hosts.
 
 ```
-$ docker run -it --privileged nicolaka/netshoot nmap -p 12376-12390 -dd 172.31.24.25
+$ docker run -it --privileged dfsrj/evtshoot nmap -p 12376-12390 -dd 172.31.24.25
 ```
 
 ### iftop
@@ -262,7 +263,7 @@ $ docker run -it --privileged nicolaka/netshoot nmap -p 12376-12390 -dd 172.31.2
 Purpose: iftop does for network usage what top does for CPU usage. It listens to network traffic on a named interface and displays a table of current bandwidth usage by pairs of hosts.
 
 ```
-$ docker run -it --net container:perf-test-a nicolaka/netshoot iftop -i eth0
+$ docker run -it --net container:perf-test-a dfsrj/evtshoot iftop -i eth0
 ```
 
 ### drill
@@ -270,7 +271,7 @@ $ docker run -it --net container:perf-test-a nicolaka/netshoot iftop -i eth0
 Purpose: drill is a tool to designed to get all sorts of information out of the DNS.
 
 ```
-$ docker run -it --net container:perf-test-a nicolaka/netshoot drill -V 5 perf-test-b
+$ docker run -it --net container:perf-test-a dfsrj/evtshoot drill -V 5 perf-test-b
 ```
 
 ### netcat
@@ -279,8 +280,8 @@ Purpose: a simple Unix utility that reads and writes data across network connect
 
 ```
 $ docker network create -d bridge my-br
-$ docker run -d --rm --net my-br --name service-a nicolaka/netshoot nc -l 8080
-$ docker run -it --rm --net my-br --name service-b nicolaka/netshoot nc -vz service-a 8080
+$ docker run -d --rm --net my-br --name service-a dfsrj/evtshoot nc -l 8080
+$ docker run -it --rm --net my-br --name service-b dfsrj/evtshoot nc -vz service-a 8080
 ```
 
 ### iproute2
@@ -288,17 +289,17 @@ $ docker run -it --rm --net my-br --name service-b nicolaka/netshoot nc -vz serv
 Purpose: a collection of utilities for controlling TCP / IP networking and traffic control in Linux.
 
 ```
-$ docker run -it --net host nicolaka/netshoot
+$ docker run -it --net host dfsrj/evtshoot
 / # ip route show
 / # ip neigh show
 ```
 
 ### nsenter
 
-Purpose: `nsenter` is a powerful tool allowing you to enter into any namespaces. `nsenter` is available inside `netshoot` but requires `netshoot` to be run as a privileged container. Additionally, you may want to mount the `/var/run/docker/netns` directory to be able to enter any network namespace including bridge networks.
+Purpose: `nsenter` is a powerful tool allowing you to enter into any namespaces. `nsenter` is available inside `evtshoot` but requires `evtshoot` to be run as a privileged container. Additionally, you may want to mount the `/var/run/docker/netns` directory to be able to enter any network namespace including bridge networks.
 
 ```
-$ docker run -it --rm -v /var/run/docker/netns:/var/run/docker/netns --privileged=true nicolaka/netshoot
+$ docker run -it --rm -v /var/run/docker/netns:/var/run/docker/netns --privileged=true dfsrj/evtshoot
 / # cd /var/run/docker/netns/
 /var/run/docker/netns # ls
 / # nsenter --net=/var/run/docker/netns/<namespace> sh
@@ -309,7 +310,7 @@ $ docker run -it --rm -v /var/run/docker/netns:/var/run/docker/netns --privilege
 ctop is a free open source, simple and cross-platform top-like command-line tool for monitoring container metrics in real-time. It allows you to get an overview of metrics concerning CPU, memory, network, I/O for multiple containers and also supports inspection of a specific container.
 
 ```
-$ docker run -it --rm -v /var/run/docker.sock:/var/run/docker.sock nicolaka/netshoot ctop
+$ docker run -it --rm -v /var/run/docker.sock:/var/run/docker.sock dfsrj/evtshoot ctop
 ```
 
 ### Termshark
@@ -317,8 +318,8 @@ $ docker run -it --rm -v /var/run/docker.sock:/var/run/docker.sock nicolaka/nets
 Termshark is a terminal user-interface for tshark. It allows user to read pcap files or sniff live interfaces with Wireshark's display filters.
 
 ```
-$ docker run --rm --cap-add=NET_ADMIN --cap-add=NET_RAW -it nicolaka/netshoot termshark -i eth0 icmp
-$ docker run --rm --cap-add=NET_ADMIN --cap-add=NET_RAW -v /tmp/ipv4frags.pcap:/tmp/ipv4frags.pcap -it nicolaka/netshoot termshark -r /tmp/ipv4frags.pcap
+$ docker run --rm --cap-add=NET_ADMIN --cap-add=NET_RAW -it dfsrj/evtshoot termshark -i eth0 icmp
+$ docker run --rm --cap-add=NET_ADMIN --cap-add=NET_RAW -v /tmp/ipv4frags.pcap:/tmp/ipv4frags.pcap -it dfsrj/evtshoot termshark -r /tmp/ipv4frags.pcap
 ```
 
 ### Swaks
@@ -356,7 +357,7 @@ $ fortio load http://www.google.com
 
 Feel free to contribute networking troubleshooting tools and use-cases by opening PRs. If you would like to add any package, please follow these steps:
 
-* In the PR, please include some rationale as to why this tool is useful to be included in netshoot. 
+* In the PR, please include some rationale as to why this tool is useful to be included in evtshoot. 
      > Note: If the functionality of the tool is already addressed by an existing tool, I might not accept the PR
 * Change the Dockerfile to include the new package/tool
 * If you're building the tool from source, make sure you leverage the multi-stage build process and update the `build/fetch_binaries.sh` script 

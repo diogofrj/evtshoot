@@ -78,9 +78,23 @@ get_fortio() {
 }
 
 
+get_sqlcmd() {
+  if [ "$ARCH" == "amd64" ]; then
+    SQLCMD_ARCH=amd64
+  else
+    SQLCMD_ARCH=arm64
+  fi
+  VERSION=$(get_latest_release microsoft/go-sqlcmd | sed -e 's/^v//')
+  LINK="https://github.com/microsoft/go-sqlcmd/releases/download/v${VERSION}/sqlcmd-linux-${SQLCMD_ARCH}.tar.bz2"
+  wget "$LINK" -O /tmp/sqlcmd.tar.bz2 && \
+  tar -xjf /tmp/sqlcmd.tar.bz2 -C /tmp sqlcmd && \
+  chmod +x /tmp/sqlcmd
+}
+
 get_ctop
 get_calicoctl
 get_termshark
 get_grpcurl
 get_fortio
+get_sqlcmd
 

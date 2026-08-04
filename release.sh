@@ -96,7 +96,7 @@ else
     TAG_VERSION="$VERSION"
 fi
 
-echo -e "${BLUE}=== Netshoot Release Manager ===${NC}"
+echo -e "${BLUE}=== evtshoot Release Manager ===${NC}"
 echo -e "${BLUE}Versão: $TAG_VERSION${NC}"
 echo
 
@@ -187,11 +187,14 @@ echo -e "${GREEN}✅ Release $TAG_VERSION criado com sucesso!${NC}"
 echo
 echo -e "${BLUE}Próximos passos:${NC}"
 echo "1. O GitHub Actions será disparado automaticamente"
-echo "2. Verifique o progresso em: https://github.com/diogofrj/netshoot/actions"
-echo "3. As imagens serão publicadas em:"
-echo "   - Docker Hub: diogofrj/netshoot:$VERSION"
-echo "   - GHCR: ghcr.io/diogofrj/netshoot:$VERSION"
+echo "2. Verifique o progresso em: https://github.com/dfsrj/evtshoot/actions"
+echo "3. As imagens serão publicadas automaticamente em:"
+echo "   - Docker Hub: dfsrj/evtshoot:$VERSION"
+echo "   - GHCR: ghcr.io/dfsrj/evtshoot:$VERSION"
+echo "4. Publique manualmente nos ACR (ainda não automatizado no CI):"
+echo "   az acr login --name sinqia && make push-acr-sinqia"
+echo "   az acr login --name crtoolingdhp && make push-acr-crtooling"
 echo
 echo -e "${BLUE}Para usar a nova versão:${NC}"
-echo "docker pull diogofrj/netshoot:$VERSION"
-echo "kubectl run debug --rm -it --image=diogofrj/netshoot:$VERSION -- /bin/zsh"
+echo "docker pull dfsrj/evtshoot:$VERSION"
+echo "kubectl run debug --rm -it --image=dfsrj/evtshoot:$VERSION -- /bin/zsh"

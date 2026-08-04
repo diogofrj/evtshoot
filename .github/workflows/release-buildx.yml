@@ -49,12 +49,15 @@ jobs:
             --platform linux/amd64,linux/arm64 \
             --output "type=image,push=true" \
             --file ./Dockerfile \
-            --tag diogofrj/netshoot:$GITHUB_SHA \
-            --tag diogofrj/netshoot:$RELEASE_VERSION \
-            --tag diogofrj/netshoot:latest \
-            --tag ghcr.io/diogofrj/netshoot:$GITHUB_SHA \
-            --tag ghcr.io/diogofrj/netshoot:$RELEASE_VERSION \
-            --tag ghcr.io/diogofrj/netshoot:latest . 
+            --tag dfsrj/evtshoot:$GITHUB_SHA \
+            --tag dfsrj/evtshoot:$RELEASE_VERSION \
+            --tag dfsrj/evtshoot:latest \
+            --tag ghcr.io/dfsrj/evtshoot:$GITHUB_SHA \
+            --tag ghcr.io/dfsrj/evtshoot:$RELEASE_VERSION \
+            --tag ghcr.io/dfsrj/evtshoot:latest .
 
+      # Push pros ACR (sinqia.azurecr.io e crtoolingdhp.azurecr.io, sub DHP) fica
+      # de fora do CI por enquanto - feito manual local via `az acr login` + `make push-acr-*`.
+      # Automatizar aqui depois, quando o repo for movido pra org Evertec e houver
+      # runner dedicado + service principal configurado.
 
-            

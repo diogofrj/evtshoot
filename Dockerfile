@@ -2,6 +2,7 @@ FROM debian:stable-slim as fetcher
 COPY build/fetch_binaries.sh /tmp/fetch_binaries.sh
 
 RUN apt-get update && apt-get install -y \
+  bzip2 \
   curl \
   wget
 
@@ -52,8 +53,10 @@ RUN set -ex \
     nmap-nping \
     nmap-scripts \
     openssl \
+    postgresql-client \
     py3-pip \
     py3-setuptools \
+    redis \
     scapy \
     socat \
     speedtest-cli \
@@ -89,10 +92,13 @@ COPY --from=fetcher /tmp/grpcurl /usr/local/bin/grpcurl
 # Installing fortio
 COPY --from=fetcher /tmp/fortio /usr/local/bin/fortio
 
+# Installing sqlcmd (go-sqlcmd) - SQL Server / Azure SQL / RDS SQL Server troubleshooting
+COPY --from=fetcher /tmp/sqlcmd /usr/local/bin/sqlcmd
+
 # Setting User and Home
 USER root
 WORKDIR /root
-ENV HOSTNAME netshoot
+ENV HOSTNAME evtshoot
 
 # ZSH Themes
 RUN curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh | sh

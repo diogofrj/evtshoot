@@ -11,7 +11,7 @@ echo
 echo "Para criar um Access Token no Docker Hub:"
 echo "1. Acesse: https://hub.docker.com/settings/security"
 echo "2. Clique em 'New Access Token'"
-echo "3. Dê um nome descritivo (ex: 'github-actions-netshoot')"
+echo "3. Dê um nome descritivo (ex: 'github-actions-evtshoot')"
 echo "4. Selecione permissões 'Read, Write, Delete'"
 echo "5. Copie o token gerado"
 echo
@@ -66,14 +66,33 @@ echo "Ele será executado automaticamente quando você criar uma tag de versão"
 echo "Exemplo: git tag v1.0.0 && git push origin v1.0.0"
 echo
 
+echo "6. Push manual para os ACR (SINQIA e crtoolingdhp, subscription DHP)"
+echo "------------------------------------------------------------------"
+echo "Ainda não há automação de CI pros ACR (fica pra quando o repo for"
+echo "movido pra org Evertec com runner dedicado + service principal)."
+echo "Por enquanto, publique manualmente usando sua conta Azure (Contributor na sub DHP):"
+echo
+echo "# Login em cada ACR"
+echo "az login"
+echo "az acr login --name sinqia"
+echo "az acr login --name crtoolingdhp"
+echo
+echo "# Build + push multi-arch pra cada ACR"
+echo "make push-acr-sinqia"
+echo "make push-acr-crtooling"
+echo
+echo "# Ou pros 3 registries (Docker Hub + 2 ACR) de uma vez"
+echo "make push-all-registries"
+echo
+
 echo "=== Comandos prontos para copiar ==="
 echo "# 1. Clonar o repositório (se ainda não fez)"
-echo "git clone https://github.com/SEU_USUARIO/netshoot.git"
-echo "cd netshoot"
+echo "git clone https://github.com/dfsrj/evtshoot.git"
+echo "cd evtshoot"
 echo
 echo "# 2. Fazer alterações e commit"
 echo "git add ."
-echo "git commit -m \"Adiciona kcat e melhora documentação\""
+echo "git commit -m \"Adiciona kcat, redis-cli, psql e sqlcmd\""
 echo "git push origin main"
 echo
 echo "# 3. Criar tag de versão e push"
@@ -82,4 +101,4 @@ echo "git push origin v1.0.0"
 echo
 echo "# 4. Build e push manual (opcional)"
 echo "make build-x86"
-echo "docker push diogofrj/netshoot:1.0.0"
+echo "docker push dfsrj/evtshoot:1.0.0"
