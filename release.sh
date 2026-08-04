@@ -165,11 +165,12 @@ if [[ "$BUILD" == "true" ]]; then
 fi
 
 # Fazer push das mudanças
-echo -e "${BLUE}Fazendo push das mudanças...${NC}"
+CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
+echo -e "${BLUE}Fazendo push das mudanças (branch $CURRENT_BRANCH)...${NC}"
 if [[ "$DRY_RUN" == "false" ]]; then
-    git push origin main
+    git push origin "$CURRENT_BRANCH"
 else
-    echo -e "${YELLOW}[DRY-RUN] git push origin main${NC}"
+    echo -e "${YELLOW}[DRY-RUN] git push origin $CURRENT_BRANCH${NC}"
 fi
 
 # Criar e fazer push da tag
