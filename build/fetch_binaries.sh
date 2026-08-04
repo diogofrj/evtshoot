@@ -107,10 +107,23 @@ get_grype() {
   chmod +x /tmp/grype
 }
 
+get_vault() {
+  VERSION=$(curl --silent https://api.releases.hashicorp.com/v1/releases/vault/latest | \
+    sed -nE 's/.*"version":"([^"]+)".*/\1/p')
+  BASE="https://releases.hashicorp.com/vault/${VERSION}"
+  ASSET="vault_${VERSION}_linux_${ARCH}.zip"
+  wget "${BASE}/${ASSET}" -O "/tmp/${ASSET}"
+  wget "${BASE}/vault_${VERSION}_SHA256SUMS" -O /tmp/vault_SHA256SUMS
+  grep " ${ASSET}\$" /tmp/vault_SHA256SUMS | (cd /tmp && sha256sum -c -)
+  unzip -o "/tmp/${ASSET}" -d /tmp vault
+  chmod +x /tmp/vault
+}
+
 get_calicoctl
 get_grpcurl
 get_fortio
 get_sqlcmd
 get_trivy
 get_grype
+get_vault
 

@@ -151,6 +151,7 @@ Para fazer troubleshooting desses problemas, o `evtshoot` inclui um conjunto de 
 | `redis-cli` | Banco de Dados / Mensageria | Cliente de linha de comando pra Redis |
 | `psql` | Banco de Dados / Mensageria | Cliente de linha de comando pra PostgreSQL |
 | `sqlcmd` | Banco de Dados / Mensageria | Cliente pra SQL Server, Azure SQL e RDS SQL Server |
+| `vault` | Segurança | CLI do HashiCorp Vault (secrets, tokens, políticas) |
 | `bind-tools` | Rede / DNS | `dig`, `nslookup` e outras ferramentas de DNS |
 | `drill` | Rede / DNS | Ferramenta de consulta DNS alternativa ao `dig` |
 | `net-snmp-tools` | Rede / DNS | Ferramentas de consulta SNMP |

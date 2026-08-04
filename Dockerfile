@@ -4,6 +4,7 @@ COPY build/fetch_binaries.sh /tmp/fetch_binaries.sh
 RUN apt-get update && apt-get install -y \
   bzip2 \
   curl \
+  unzip \
   wget
 
 RUN /tmp/fetch_binaries.sh
@@ -111,6 +112,9 @@ COPY --from=fetcher /tmp/trivy /usr/local/bin/trivy
 
 # Installing grype - container/filesystem vulnerability scanner
 COPY --from=fetcher /tmp/grype /usr/local/bin/grype
+
+# Installing vault - HashiCorp Vault CLI
+COPY --from=fetcher /tmp/vault /usr/local/bin/vault
 
 # Setting User and Home
 USER root
