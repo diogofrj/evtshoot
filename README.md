@@ -1,4 +1,4 @@
-## evtshoot: a Docker + Kubernetes network trouble-shooting swiss-army container
+## evtshoot: um container multiferramenta para troubleshooting de rede em Docker e Kubernetes
 
 ```
  _____     _       _                 _
@@ -8,31 +8,31 @@
 |_____| \_/  \__|___/_| |_|\___/ \___/ \__|
 ```
 
-> `evtshoot` is a fork of [nicolaka/netshoot](https://github.com/nicolaka/netshoot) (Apache-2.0), maintained by [dfsrj](https://hub.docker.com/repository/docker/dfsrj/evtshoot/general) with extra database/messaging troubleshooting tools (kcat, redis-cli, psql, sqlcmd) and internal ACR builds.
+> `evtshoot` é um fork do [nicolaka/netshoot](https://github.com/nicolaka/netshoot) (Apache-2.0), mantido por [dfsrj](https://hub.docker.com/repository/docker/dfsrj/evtshoot/general) com ferramentas extras de troubleshooting de banco/mensageria (kcat, redis-cli, psql, sqlcmd) e builds internos em ACR.
 
-**Purpose:** Docker and Kubernetes network troubleshooting can become complex. With proper understanding of how Docker and Kubernetes networking works and the right set of tools, you can troubleshoot and resolve these networking issues. The `evtshoot` container has a set of powerful networking troubleshooting tools that can be used to troubleshoot Docker networking issues. Along with these tools come a set of use-cases that show how this container can be used in real-world scenarios.
+**Propósito:** O troubleshooting de rede em Docker e Kubernetes pode ser complexo. Com o entendimento adequado de como funciona a rede do Docker e Kubernetes e o conjunto certo de ferramentas, você pode diagnosticar e resolver esses problemas de rede. O container `evtshoot` possui um conjunto de ferramentas poderosas para troubleshooting de rede que podem ser usadas para solucionar problemas de rede do Docker. Junto com essas ferramentas vêm um conjunto de casos de uso que mostram como este container pode ser usado em cenários do mundo real.
 
-**Network Namespaces:** Before starting to use this tool, it's important to go over one key topic: **Network Namespaces**. Network namespaces provide isolation of the system resources associated with networking. Docker uses network and other type of namespaces (`pid`,`mount`,`user`..etc) to create an isolated environment for each container. Everything from interfaces, routes, and IPs is completely isolated within the network namespace of the container. 
+**Namespaces de Rede:** Antes de começar a usar esta ferramenta, é importante abordar um tópico chave: **Namespaces de Rede**. Os namespaces de rede fornecem isolamento dos recursos do sistema associados à rede. O Docker usa namespaces de rede e outros tipos de namespaces (`pid`, `mount`, `user`...etc) para criar um ambiente isolado para cada container. Tudo, desde interfaces, rotas e IPs, está completamente isolado dentro do namespace de rede do container.
 
-Kubernetes also uses network namespaces. Kubelets creates a network namespace per pod where all containers in that pod share that same network namespace (eths,IP, tcp sockets...etc). This is a key difference between Docker containers and Kubernetes pods.
+O Kubernetes também usa namespaces de rede. Os Kubelets criam um namespace de rede por pod onde todos os containers nesse pod compartilham o mesmo namespace de rede (eths, IP, sockets tcp...etc). Esta é uma diferença chave entre containers Docker e pods Kubernetes.
 
-Cool thing about namespaces is that you can switch between them. You can enter a different container's network namespace, perform some troubleshooting on its network's stack with tools that aren't even installed on that container. Additionally, `evtshoot` can be used to troubleshoot the host itself by using the host's network namespace. This allows you to perform any troubleshooting without installing any new packages directly on the host or your application's package. 
+O interessante sobre namespaces é que você pode alternar entre eles. Você pode entrar no namespace de rede de um container diferente, realizar algum troubleshooting na pilha de rede dele com ferramentas que nem mesmo estão instaladas nesse container. Além disso, o `evtshoot` pode ser usado para troubleshooting do próprio host usando o namespace de rede do host. Isso permite que você execute qualquer troubleshooting sem instalar novos pacotes diretamente no host ou no pacote da sua aplicação.
 
-## evtshoot with Docker 
+## evtshoot com Docker 
 
-* **Container's Network Namespace:** If you're having networking issues with your application's container, you can launch `evtshoot` with that container's network namespace like this:
+* **Namespace de Rede do Container:** Se você está tendo problemas de rede com o container da sua aplicação, você pode iniciar o `evtshoot` com o namespace de rede desse container assim:
 
-    `$ docker run -it --net container:<container_name> dfsrj/evtshoot`
+    `$ docker run -it --net container:<nome_do_container> dfsrj/evtshoot`
 
-* **Host's Network Namespace:** If you think the networking issue is on the host itself, you can launch `evtshoot` with that host's network namespace:
+* **Namespace de Rede do Host:** Se você acha que o problema de rede está no próprio host, você pode iniciar o `evtshoot` com o namespace de rede do host:
 
     `$ docker run -it --net host dfsrj/evtshoot`
 
-* **Network's Network Namespace:** If you want to troubleshoot a Docker network, you can enter the network's namespace using `nsenter`. This is explained in the `nsenter` section below.
+* **Namespace de Rede da Rede:** Se você quer fazer troubleshooting de uma rede Docker, você pode entrar no namespace da rede usando `nsenter`. Isso é explicado na seção `nsenter` abaixo.
 
-## evtshoot with Docker Compose
+## evtshoot com Docker Compose
 
-You can easily deploy `evtshoot` using Docker Compose using something like this:
+Você pode facilmente implantar o `evtshoot` usando Docker Compose com algo assim:
 
 ```
 version: "3.6"
@@ -52,21 +52,21 @@ services:
       - 80:80
 ```
 
-## evtshoot with Kubernetes
+## evtshoot com Kubernetes
 
-* if you want to debug using an [ephemeral container](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container-example) in an existing pod:
+* se você quiser fazer debug usando um [ephemeral container](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container-example) em um pod existente:
 
-    `$ kubectl debug mypod -it --image=dfsrj/evtshoot`
+    `$ kubectl debug meupod -it --image=dfsrj/evtshoot`
 
-* if you want to spin up a throw away pod for debugging.
+* se você quiser criar um pod descartável para debugging.
 
     `$ kubectl run tmp-shell --rm -i --tty --image dfsrj/evtshoot`
 
-* if you want to spin up a container on the host's network namespace.
+* se você quiser criar um container no namespace de rede do host.
 
     `$ kubectl run tmp-shell --rm -i --tty --overrides='{"spec": {"hostNetwork": true}}'  --image dfsrj/evtshoot`
 
-* if you want to use evtshoot as a sidecar container to troubleshoot your application container
+* se você quiser usar evtshoot como um container sidecar para fazer troubleshooting do seu container de aplicação
 
  ```
     $ cat evtshoot-sidecar.yaml
@@ -89,11 +89,6 @@ services:
             containers:
             - name: nginx
             image: nginx:1.14.2
-            ports:
-                - containerPort: 80
-            - name: evtshoot
-            image: dfsrj/evtshoot
-            command: ["/bin/bash"]
             args: ["-c", "while true; do ping localhost; sleep 60;done"]
 
     $ kubectl apply -f evtshoot-sidecar.yaml
@@ -111,120 +106,110 @@ nginx-evtshoot-7f9c6957f8-kr8q6   2/2     Running   0          4m27s
     88    88 88.  ...   88         88 88    88 88.  .88 88.  .88   88
     dP    dP `88888P'   dP   `88888P' dP    dP `88888P' `88888P'   dP
 
-    Welcome to evtshoot! (github.com/dfsrj/evtshoot)
+    Bem-vindo ao evtshoot! (github.com/dfsrj/evtshoot)
 
 
     nginx-evtshoot-7f9c6957f8-kr8q6 $ 
  ```
 
-## The evtshoot kubectl plugin
+## O plugin kubectl netshoot
 
-To easily troubleshoot networking issues in your k8s environment, you can leverage the [evtshoot Kubectl Plugin](https://github.com/nilic/kubectl-evtshoot) (shout out to Nebojsa Ilic for creating it!). Using this kubectl plugin, you can easily create ephemeral `evtshoot` containers to troubleshoot existing pods, k8s controller or worker nodes. To install the plugin, follow [these steps](https://github.com/nilic/kubectl-evtshoot#installation).
+Para facilitar o troubleshooting de problemas de rede no seu ambiente k8s, você pode aproveitar o [Netshoot Kubectl Plugin](https://github.com/nilic/kubectl-netshoot) (muito obrigado ao Nebojsa Ilic por criá-lo!). Usando este plugin kubectl, você pode facilmente criar containers `evtshoot` efêmeros para fazer troubleshooting de pods existentes, controladores k8s ou nós de trabalho. Para instalar o plugin, siga [estes passos](https://github.com/nilic/kubectl-netshoot#installation).
 
-Sample Usage:
+Exemplo de Uso:
 
 ```
-# spin up a throwaway pod for troubleshooting
-kubectl evtshoot run tmp-shell
+# criar um pod descartável para troubleshooting
+kubectl netshoot run tmp-shell
 
-# debug using an ephemeral container in an existing pod
-kubectl evtshoot debug my-existing-pod
+# debug usando um ephemeral container em um pod existente
+kubectl netshoot debug meu-pod-existente
 
-# create a debug session on a node
-kubectl evtshoot debug node/my-node
+# criar uma sessão de debug em um nó
+kubectl netshoot debug node/meu-no
 ```
 
+**Problemas de Rede** 
 
+Muitos problemas de rede podem resultar em degradação de performance da aplicação. Alguns desses problemas podem estar relacionados à infraestrutura de rede subjacente (underlay). Outros podem estar relacionados à configuração incorreta no nível do host ou Docker. Vamos dar uma olhada nos problemas de rede comuns:
 
-**Network Problems** 
-
-Many network issues could result in application performance degradation. Some of those issues could be related to the underlying networking infrastructure(underlay). Others could be related to misconfiguration at the host or Docker level. Let's take a look at common networking issues:
-
-* latency
-* routing 
-* DNS resolution
+* latência
+* roteamento 
+* resolução DNS
 * firewall 
-* incomplete ARPs
+* ARPs incompletos
 
-To troubleshoot these issues, `evtshoot` includes a set of powerful tools as recommended by this diagram. 
+Para fazer troubleshooting desses problemas, o `evtshoot` inclui um conjunto de ferramentas poderosas como recomendado por este diagrama.
 
 ![](http://www.brendangregg.com/Perf/linux_observability_tools.png)
 
+**Pacotes Incluídos:** As seguintes ferramentas estão incluídas no `evtshoot`:
 
-**Included Packages:** The following packages and binaries are included in `evtshoot`:
+| Ferramenta | Categoria | Descrição |
+|---|---|---|
+| `kcat` | Banco de Dados / Mensageria | Cliente Kafka (produzir/consumir/inspecionar tópicos) |
+| `redis-cli` | Banco de Dados / Mensageria | Cliente de linha de comando pra Redis |
+| `psql` | Banco de Dados / Mensageria | Cliente de linha de comando pra PostgreSQL |
+| `sqlcmd` | Banco de Dados / Mensageria | Cliente pra SQL Server, Azure SQL e RDS SQL Server |
+| `bind-tools` | Rede / DNS | `dig`, `nslookup` e outras ferramentas de DNS |
+| `drill` | Rede / DNS | Ferramenta de consulta DNS alternativa ao `dig` |
+| `net-snmp-tools` | Rede / DNS | Ferramentas de consulta SNMP |
+| `dhcping` | Rede / DNS | Testa disponibilidade de servidor DHCP |
+| `curl` | Rede / HTTP | Cliente HTTP/HTTPS de linha de comando |
+| `httpie` | Rede / HTTP | Cliente HTTP mais amigável que `curl` |
+| `websocat` | Rede / HTTP | Cliente/proxy de WebSocket via linha de comando |
+| `grpcurl` | Rede / HTTP | Cliente gRPC estilo `curl` |
+| `swaks` | Rede / HTTP | Testa e depura servidores SMTP |
+| `iftop` | Rede / Performance | Monitor de banda de rede em tempo real, por conexão |
+| `iperf` / `iperf3` | Rede / Performance | Benchmark de throughput de rede entre hosts |
+| `mtr` | Rede / Performance | Combina `traceroute` e `ping` em tempo real |
+| `fping` | Rede / Performance | `ping` em paralelo pra múltiplos hosts |
+| `liboping` | Rede / Performance | Biblioteca/CLI pra ping ICMP |
+| `speedtest-cli` | Rede / Performance | Testa velocidade de banda contra Speedtest.net |
+| `fortio` | Rede / Performance | Load testing e medição de latência HTTP/gRPC |
+| `tcptraceroute` | Rede / Performance | `traceroute` usando pacotes TCP |
+| `trippy` | Rede / Performance | `traceroute`/`ping` interativo em modo texto |
+| `iproute2` | Rede / Configuração | `ip`, `ss` e outras ferramentas modernas de rede |
+| `iptables` / `nftables` | Rede / Configuração | Configuração de firewall/NAT no kernel Linux |
+| `ipset` | Rede / Configuração | Gerencia conjuntos de IPs usados por `iptables` |
+| `ipvsadm` | Rede / Configuração | Administra o balanceador de carga IPVS do kernel |
+| `bridge-utils` | Rede / Configuração | Gerencia bridges de rede Linux |
+| `bird` | Rede / Configuração | Daemon de roteamento (BGP/OSPF/RIP) |
+| `ethtool` | Rede / Configuração | Consulta e configura interfaces de rede |
+| `conntrack-tools` | Rede / Configuração | Inspeciona/gerencia a tabela de conexões do netfilter |
+| `openssh` | Rede / Configuração | Cliente/servidor SSH |
+| `openssl` | Rede / Configuração | Toolkit TLS/SSL e criptografia |
+| `perl-crypt-ssleay` / `perl-net-ssleay` | Rede / Configuração | Bindings Perl pra SSL/TLS (usados por scripts de rede) |
+| `netcat-openbsd` | Rede / Diagnóstico | Canivete suíço pra conexões TCP/UDP |
+| `socat` | Rede / Diagnóstico | Relay bidirecional de dados entre sockets/arquivos |
+| `ngrep` | Rede / Diagnóstico | `grep` pra tráfego de rede em tempo real |
+| `tcpdump` | Rede / Diagnóstico | Captura e inspeciona pacotes de rede |
+| `tshark` | Rede / Diagnóstico | Versão CLI do Wireshark |
+| `termshark` | Rede / Diagnóstico | Interface TUI pro `tshark`, estilo Wireshark no terminal |
+| `nmap` / `nmap-nping` / `nmap-scripts` | Rede / Diagnóstico | Scanner de portas e descoberta de rede |
+| `iputils` | Rede / Diagnóstico | `ping`, `tracepath` e utilitários básicos de rede |
+| `apache2-utils` | Rede / Diagnóstico | Inclui `ab`, benchmark HTTP simples |
+| `strace` | Diagnóstico de Sistema | Rastreia chamadas de sistema de um processo |
+| `ltrace` | Diagnóstico de Sistema | Rastreia chamadas de bibliotecas de um processo |
+| `ctop` | Kubernetes / Container | Monitor de containers em tempo real, estilo `top` |
+| `calicoctl` | Kubernetes / Container | CLI de administração do Calico CNI |
+| `iptraf-ng` | Kubernetes / Container | Monitor de tráfego de rede por interface/porta |
+| `jq` | Utilitários | Processa e filtra JSON via linha de comando |
+| `scapy` | Utilitários | Biblioteca Python pra manipulação/criação de pacotes |
+| `py3-pip` / `py3-setuptools` | Utilitários | Gerenciador de pacotes Python |
+| `libc6-compat` | Utilitários | Camada de compatibilidade glibc no Alpine (musl) |
+| `util-linux` | Utilitários | Conjunto padrão de utilitários Linux (`mount`, `lsblk` etc.) |
+| `bash` / `zsh` / `oh-my-zsh` | Shell | Shells e framework de configuração `zsh` |
+| `vim` | Shell | Editor de texto |
+| `git` | Shell | Controle de versão |
 
-    apache2-utils \
-    bash \
-    bind-tools \
-    bird \
-    bridge-utils \
-    busybox-extras \
-    conntrack-tools \
-    curl \
-    dhcping \
-    drill \
-    ethtool \
-    file \
-    fping \
-    iftop \
-    iperf \
-    iperf3 \
-    iproute2 \
-    ipset \
-    iptables \
-    iptraf-ng \
-    iputils \
-    ipvsadm \
-    httpie \
-    jq \
-    libc6-compat \
-    liboping \
-    ltrace \
-    mtr \
-    net-snmp-tools \
-    netcat-openbsd \
-    nftables \
-    ngrep \
-    nmap \
-    nmap-nping \
-    nmap-scripts \
-    openssl \
-    py3-pip \
-    py3-setuptools \
-    scapy \
-    socat \
-    speedtest-cli \
-    openssh \
-    oh-my-zsh \
-    strace \
-    tcpdump \
-    tcptraceroute \
-    trippy \
-    tshark \
-    util-linux \
-    vim \
-    git \
-    zsh \
-    websocat \
-    swaks \
-    perl-crypt-ssleay \
-    perl-net-ssleay
-
-Additionally, the following binaries are included:
-
-    ctop
-    calicoctl
-    termshark
-    grpcurl
-    fortio
-
-## **Sample Use-cases**
+## **Casos de Uso de Exemplo**
 
 ### iperf
 
-Purpose: test networking performance between two containers/hosts.
+Propósito: testar performance de rede entre dois containers/hosts.
 
-Example:
+Exemplo:
 
 ```
 $ docker network create -d bridge perf-test
@@ -234,7 +219,7 @@ $ docker run -it --rm --net perf-test --name perf-test-b dfsrj/evtshoot iperf -c
 
 ### tcpdump
 
-**tcpdump** is a powerful and common packet analyzer that runs under the command line. It allows the user to display TCP/IP and other packets being transmitted or received over an attached network interface.
+**tcpdump** é um analisador de pacotes poderoso e comum que roda na linha de comando. Ele permite ao usuário exibir pacotes TCP/IP e outros sendo transmitidos ou recebidos em uma interface de rede anexada.
 
 ```
 $ docker run -it --net container:perf-test-a dfsrj/evtshoot
@@ -243,7 +228,7 @@ $ docker run -it --net container:perf-test-a dfsrj/evtshoot
 
 ### netstat
 
-Purpose: `netstat` is a useful tool for checking your network configuration and activity.
+Propósito: `netstat` é uma ferramenta útil para verificar sua configuração e atividade de rede.
 
 ```
 $ docker run -it --net container:perf-test-a dfsrj/evtshoot
@@ -252,7 +237,7 @@ $ docker run -it --net container:perf-test-a dfsrj/evtshoot
 
 ### nmap
 
-`nmap` ("Network Mapper") is an open source tool for network exploration and security auditing. It is very useful for scanning to see which ports are open between a given set of hosts.
+`nmap` ("Network Mapper") é uma ferramenta de código aberto para exploração de rede e auditoria de segurança. É muito útil para escanear e ver quais portas estão abertas entre um conjunto dado de hosts.
 
 ```
 $ docker run -it --privileged dfsrj/evtshoot nmap -p 12376-12390 -dd 172.31.24.25
@@ -260,7 +245,7 @@ $ docker run -it --privileged dfsrj/evtshoot nmap -p 12376-12390 -dd 172.31.24.2
 
 ### iftop
 
-Purpose: iftop does for network usage what top does for CPU usage. It listens to network traffic on a named interface and displays a table of current bandwidth usage by pairs of hosts.
+Propósito: iftop faz para uso de rede o que top faz para uso de CPU. Ele escuta o tráfego de rede em uma interface nomeada e exibe uma tabela do uso atual de largura de banda por pares de hosts.
 
 ```
 $ docker run -it --net container:perf-test-a dfsrj/evtshoot iftop -i eth0
@@ -268,7 +253,7 @@ $ docker run -it --net container:perf-test-a dfsrj/evtshoot iftop -i eth0
 
 ### drill
 
-Purpose: drill is a tool to designed to get all sorts of information out of the DNS.
+Propósito: drill é uma ferramenta projetada para obter todos os tipos de informações do DNS.
 
 ```
 $ docker run -it --net container:perf-test-a dfsrj/evtshoot drill -V 5 perf-test-b
@@ -276,7 +261,7 @@ $ docker run -it --net container:perf-test-a dfsrj/evtshoot drill -V 5 perf-test
 
 ### netcat
 
-Purpose: a simple Unix utility that reads and writes data across network connections, using the TCP or UDP protocol. It's useful for testing and troubleshooting TCP/UDP connections. `netcat` can be used to detect if there's a firewall rule blocking certain ports.
+Propósito: um utilitário Unix simples que lê e escreve dados através de conexões de rede, usando o protocolo TCP ou UDP. É útil para testar e fazer troubleshooting de conexões TCP/UDP. `netcat` pode ser usado para detectar se há uma regra de firewall bloqueando certas portas.
 
 ```
 $ docker network create -d bridge my-br
@@ -286,7 +271,7 @@ $ docker run -it --rm --net my-br --name service-b dfsrj/evtshoot nc -vz service
 
 ### iproute2
 
-Purpose: a collection of utilities for controlling TCP / IP networking and traffic control in Linux.
+Propósito: uma coleção de utilitários para controlar rede TCP/IP e controle de tráfego no Linux.
 
 ```
 $ docker run -it --net host dfsrj/evtshoot
@@ -296,7 +281,7 @@ $ docker run -it --net host dfsrj/evtshoot
 
 ### nsenter
 
-Purpose: `nsenter` is a powerful tool allowing you to enter into any namespaces. `nsenter` is available inside `evtshoot` but requires `evtshoot` to be run as a privileged container. Additionally, you may want to mount the `/var/run/docker/netns` directory to be able to enter any network namespace including bridge networks.
+Propósito: `nsenter` é uma ferramenta poderosa que permite entrar em qualquer namespace. `nsenter` está disponível dentro do `evtshoot` mas requer que o `evtshoot` seja executado como um container privilegiado. Além disso, você pode querer montar o diretório `/var/run/docker/netns` para poder entrar em qualquer namespace de rede incluindo redes bridge.
 
 ```
 $ docker run -it --rm -v /var/run/docker/netns:/var/run/docker/netns --privileged=true dfsrj/evtshoot
@@ -307,7 +292,7 @@ $ docker run -it --rm -v /var/run/docker/netns:/var/run/docker/netns --privilege
 
 ### CTOP
 
-ctop is a free open source, simple and cross-platform top-like command-line tool for monitoring container metrics in real-time. It allows you to get an overview of metrics concerning CPU, memory, network, I/O for multiple containers and also supports inspection of a specific container.
+ctop é uma ferramenta gratuita de código aberto, simples e multiplataforma tipo top de linha de comando para monitorar métricas de container em tempo real. Permite obter uma visão geral das métricas sobre CPU, memória, rede, I/O para múltiplos containers e também suporta inspeção de um container específico.
 
 ```
 $ docker run -it --rm -v /var/run/docker.sock:/var/run/docker.sock dfsrj/evtshoot ctop
@@ -315,7 +300,7 @@ $ docker run -it --rm -v /var/run/docker.sock:/var/run/docker.sock dfsrj/evtshoo
 
 ### Termshark
 
-Termshark is a terminal user-interface for tshark. It allows user to read pcap files or sniff live interfaces with Wireshark's display filters.
+Termshark é uma interface de usuário de terminal para tshark. Permite ao usuário ler arquivos pcap ou farejar interfaces ao vivo com os filtros de exibição do Wireshark.
 
 ```
 $ docker run --rm --cap-add=NET_ADMIN --cap-add=NET_RAW -it dfsrj/evtshoot termshark -i eth0 icmp
@@ -324,44 +309,62 @@ $ docker run --rm --cap-add=NET_ADMIN --cap-add=NET_RAW -v /tmp/ipv4frags.pcap:/
 
 ### Swaks
 
-Swaks (Swiss Army Knife for SMTP) is a featureful, flexible, scriptable, transaction-oriented SMTP test tool. It is free to use and licensed under the GNU GPLv2.
+Swaks (Swiss Army Knife for SMTP) é uma ferramenta de teste SMTP com recursos, flexível, programável e orientada a transações. É gratuita para usar e licenciada sob a GNU GPLv2.
 
 ```
-swaks --to user@example.com \
-  --from fred@example.com --h-From: '"Fred Example" <fred@example.com>' \
-  --auth CRAM-MD5 --auth-user me@example.com \
-  --header-X-Test "test email" \
+swaks --to usuario@exemplo.com \
+  --from fred@exemplo.com --h-From: '"Fred Exemplo" <fred@exemplo.com>' \
+  --auth CRAM-MD5 --auth-user eu@exemplo.com \
+  --header-X-Test "email de teste" \
   --tls \
-  --data "Example body"
+  --data "Corpo do exemplo"
 ```
 
 ### Grpcurl
 
-grpcurl is a command-line tool that lets you interact with gRPC servers. It's basically curl for gRPC servers.
+grpcurl é uma ferramenta de linha de comando que permite interagir com servidores gRPC. É basicamente curl para servidores gRPC.
 
 ```
-grpcurl grpc.server.com:443 my.custom.server.Service/Method
-# no TLS
-grpcurl -plaintext grpc.server.com:80 my.custom.server.Service/Method
+grpcurl grpc.servidor.com:443 meu.servidor.customizado.Service/Method
+# sem TLS
+grpcurl -plaintext grpc.servidor.com:80 meu.servidor.customizado.Service/Method
 ```
 
 ### Fortio
 
-Fortio is a fast, small, reusable, embeddable go library as well as a command line tool and server process, the server includes a simple web UI and REST API to trigger run and see graphical representation of the results.
+Fortio é uma biblioteca go rápida, pequena, reutilizável e incorporável, bem como uma ferramenta de linha de comando e processo de servidor, o servidor inclui uma interface web simples e API REST para acionar execução e ver representação gráfica dos resultados.
 
 ```
 $ fortio load http://www.google.com
 ```
 
-## Contribution
+### kcat
 
-Feel free to contribute networking troubleshooting tools and use-cases by opening PRs. If you would like to add any package, please follow these steps:
+kcat (anteriormente conhecido como kafkacat) é um utilitário de linha de comando genérico não-JVM producer e consumer para Apache Kafka, pense nele como um netcat para Kafka.
 
-* In the PR, please include some rationale as to why this tool is useful to be included in evtshoot. 
-     > Note: If the functionality of the tool is already addressed by an existing tool, I might not accept the PR
-* Change the Dockerfile to include the new package/tool
-* If you're building the tool from source, make sure you leverage the multi-stage build process and update the `build/fetch_binaries.sh` script 
-* Update the README's list of included packages AND include a section on how to use the tool
-* If the tool you're adding supports multi-platform, please make sure you highlight that.
+Exemplos de uso:
 
+```
+# Listar tópicos
+$ kcat -b localhost:9092 -L
 
+# Consumir mensagens de um tópico
+$ kcat -b localhost:9092 -t meu-topico -C
+
+# Produzir mensagens para um tópico
+$ echo "minha mensagem" | kcat -b localhost:9092 -t meu-topico -P
+
+# Consumir com offset específico
+$ kcat -b localhost:9092 -t meu-topico -p 0 -o beginning -C
+```
+
+## Contribuição
+
+Sinta-se à vontade para contribuir com ferramentas de troubleshooting de rede e casos de uso abrindo PRs. Se você gostaria de adicionar qualquer pacote, siga estes passos:
+
+* No PR, inclua alguma justificativa sobre por que esta ferramenta é útil para ser incluída no evtshoot. 
+     > Nota: Se a funcionalidade da ferramenta já é abordada por uma ferramenta existente, eu posso não aceitar o PR
+* Altere o Dockerfile para incluir o novo pacote/ferramenta
+* Se você está compilando a ferramenta do código fonte, certifique-se de aproveitar o processo de build multi-stage e atualize o script `build/fetch_binaries.sh` 
+* Atualize a lista de pacotes incluídos do README E inclua uma seção sobre como usar a ferramenta
+* Se a ferramenta que você está adicionando suporta multi-plataforma, certifique-se de destacar isso.
