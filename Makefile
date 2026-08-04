@@ -2,7 +2,7 @@
 
 # Build Vars
 IMAGENAME=dfsrj/evtshoot
-VERSION=1.0.0
+VERSION=1.1.0
 
 # Registries
 DOCKERHUB_IMAGE=dfsrj/evtshoot
