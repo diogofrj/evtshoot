@@ -202,6 +202,8 @@ Para fazer troubleshooting desses problemas, o `evtshoot` inclui um conjunto de 
 | `bash` / `zsh` / `oh-my-zsh` | Shell | Shells e framework de configuração `zsh` |
 | `vim` | Shell | Editor de texto |
 | `git` | Shell | Controle de versão |
+| `trivy` | Segurança | Scanner de vulnerabilidades (CVEs) em imagens de container e filesystems |
+| `grype` | Segurança | Scanner de vulnerabilidades (CVEs) em imagens de container e filesystems |
 
 ## **Casos de Uso de Exemplo**
 
@@ -357,6 +359,23 @@ $ echo "minha mensagem" | kcat -b localhost:9092 -t meu-topico -P
 # Consumir com offset específico
 $ kcat -b localhost:9092 -t meu-topico -p 0 -o beginning -C
 ```
+
+### Trivy / Grype
+
+O `evtshoot` inclui os scanners de vulnerabilidade `trivy` e `grype` para permitir auditar imagens direto de dentro do container de troubleshooting, sem precisar instalar nada no host/nó.
+
+```
+# Escanear uma imagem remota
+$ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock dfsrj/evtshoot trivy image --severity HIGH,CRITICAL nginx:latest
+$ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock dfsrj/evtshoot grype nginx:latest
+
+# Escanear o próprio filesystem de um pod/container (ex: rodando como sidecar/debug container no k8s)
+$ kubectl debug -it pod/meu-pod --image=dfsrj/evtshoot --target=meu-pod -- trivy filesystem /
+```
+
+**Nota:** as bases de CVE (`trivy`/`grype` DB) são baixadas na primeira execução e requerem acesso à internet (ou um mirror interno). Ambos os binários são baixados do GitHub Releases oficial e verificados por checksum SHA-256 durante o build da imagem.
+
+**Risco aceito conhecido:** algumas ferramentas empacotadas como binário pré-compilado (`ctop`, `termshark`) vêm de projetos upstream sem releases recentes, então seus binários carregam CVEs de runtime Go antigo (ex: `stdlib`, `golang.org/x/crypto`) que não têm correção disponível upstream sem recompilar a partir do fonte. Elas são ferramentas de linha de comando local (não expõem serviço de rede dentro do container), o que reduz a superfície de exploração prática. Pacotes Alpine (`apk`) são mantidos 100% atualizados a cada build via `apk upgrade`.
 
 ## Contribuição
 

@@ -91,10 +91,39 @@ get_sqlcmd() {
   chmod +x /tmp/sqlcmd
 }
 
+get_trivy() {
+  VERSION=$(get_latest_release aquasecurity/trivy | sed -e 's/^v//')
+  if [ "$ARCH" == "amd64" ]; then
+    TRIVY_ARCH=64bit
+  else
+    TRIVY_ARCH=ARM64
+  fi
+  BASE="https://github.com/aquasecurity/trivy/releases/download/v${VERSION}"
+  ASSET="trivy_${VERSION}_Linux-${TRIVY_ARCH}.tar.gz"
+  wget "${BASE}/${ASSET}" -O "/tmp/${ASSET}"
+  wget "${BASE}/trivy_${VERSION}_checksums.txt" -O /tmp/trivy_checksums.txt
+  grep " ${ASSET}\$" /tmp/trivy_checksums.txt | (cd /tmp && sha256sum -c -)
+  tar -zxvf "/tmp/${ASSET}" -C /tmp trivy && \
+  chmod +x /tmp/trivy
+}
+
+get_grype() {
+  VERSION=$(get_latest_release anchore/grype | sed -e 's/^v//')
+  BASE="https://github.com/anchore/grype/releases/download/v${VERSION}"
+  ASSET="grype_${VERSION}_linux_${ARCH}.tar.gz"
+  wget "${BASE}/${ASSET}" -O "/tmp/${ASSET}"
+  wget "${BASE}/grype_${VERSION}_checksums.txt" -O /tmp/grype_checksums.txt
+  grep " ${ASSET}\$" /tmp/grype_checksums.txt | (cd /tmp && sha256sum -c -)
+  tar -zxvf "/tmp/${ASSET}" -C /tmp grype && \
+  chmod +x /tmp/grype
+}
+
 get_ctop
 get_calicoctl
 get_termshark
 get_grpcurl
 get_fortio
 get_sqlcmd
+get_trivy
+get_grype
 

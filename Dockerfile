@@ -95,6 +95,12 @@ COPY --from=fetcher /tmp/fortio /usr/local/bin/fortio
 # Installing sqlcmd (go-sqlcmd) - SQL Server / Azure SQL / RDS SQL Server troubleshooting
 COPY --from=fetcher /tmp/sqlcmd /usr/local/bin/sqlcmd
 
+# Installing trivy - container/filesystem vulnerability scanner
+COPY --from=fetcher /tmp/trivy /usr/local/bin/trivy
+
+# Installing grype - container/filesystem vulnerability scanner
+COPY --from=fetcher /tmp/grype /usr/local/bin/grype
+
 # Setting User and Home
 USER root
 WORKDIR /root
