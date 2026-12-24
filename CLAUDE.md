@@ -65,4 +65,4 @@ All on Azure subscription DHP for the ACRs.
 
 `origin` (`diogofrj/evtshoot`) is the working repo; `upstream` (`nicolaka/netshoot`) is the original project this was forked from — kept for pulling upstream updates, not for pushing.
 
-The default SSH identity on this machine resolves to a different GitHub account (`diogo-fernandes_sinqia`) than the one with push access to `origin` (`diogofrj`). If `git push` over SSH fails with a permission error, push over HTTPS instead (`gh` is authenticated as `diogofrj` and sets up the credential helper): temporarily `git remote set-url origin https://github.com/diogofrj/evtshoot.git`, push, then restore the SSH URL.
+The default SSH identity on this machine resolves to a different GitHub account than the one with push access to `origin` (`diogofrj`). If `git push` over SSH fails with a permission error, push over HTTPS instead (`gh` is authenticated as `diogofrj` and sets up the credential helper): temporarily `git remote set-url origin https://github.com/diogofrj/evtshoot.git`, push, then restore the SSH URL.
